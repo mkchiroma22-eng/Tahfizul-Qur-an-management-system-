@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tahfizul Qur'an Management System</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px Arial,sans-serif;background:#f3f6f4;color:#20332a}
+header{background:linear-gradient(120deg,#0b3d2b,#126b45);color:white;padding:20px 16px}
+header h1{font-size:19px;margin:0 0 5px}header p{margin:0;font-size:13px;color:#e3eee7}
+main{max-width:1050px;margin:18px auto;padding:0 13px}.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #173c2810}
+h2{font-size:18px;color:#0b3d2b;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-weight:bold;font-size:13px;margin:8px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd8d0;border-radius:7px;font-size:15px;background:#fff}
+button{border:0;border-radius:7px;padding:11px 14px;background:#126b45;color:#fff;font-weight:bold;margin:8px 5px 0 0}button.gray{background:#66766c}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tabs button{margin:0;background:#dfeae3;color:#0b3d2b}.tabs button.active{background:#126b45;color:#fff}
+.hidden{display:none}.muted{font-size:13px;color:#66766c}.stat{font-size:24px;font-weight:bold;color:#126b45}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:590px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e5ece7;font-size:13px}th{background:#eff5f0;color:#0b3d2b}
+.notice{background:#fff8e5;border-left:4px solid #d8b45a;padding:10px;font-size:13px}.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e3f3e8;color:#126b45;font-size:12px}.offline{background:#fff0e9;color:#914b1d}
+#login{max-width:440px;margin:30px auto}.danger{color:#a33b3b}
+@media print{header,.tabs,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><h1>MUASSATU SHEIK DAHIRU USMAN BAUCHI FOUNDATION</h1><p>BARKIN LADI, PLATEAU STATE · TAHFIZUL QUR'AN MANAGEMENT SYSTEM</p></header>
+<section id="login" class="card">
+<h2>Admin Login</h2>
+<p class="muted">Sign in using the email and password you created in Supabase Authentication.</p>
+<label>Email address</label><input id="email" type="email" autocomplete="username">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="loginBtn" onclick="signIn()">Sign In</button>
+<p id="loginMsg" class="muted"></p>
+</section>
+<main id="app" class="hidden">
+<div class="card noprint"><span id="connection" class="status">Checking connection…</span> <span id="syncMsg" class="muted"></span>
+<button class="gray" onclick="syncNow()">Sync Now</button><button class="gray" onclick="signOut()">Log Out</button></div>
+<nav class="tabs noprint">
+<button class="active" onclick="tab('dashboard',this)">Dashboard</button><button onclick="tab('students',this)">Students</button><button onclick="tab('fees',this)">Collect Fees</button><button onclick="tab('records',this)">Payment Records</button><button onclick="tab('report',this)">Monthly Report</button>
+</nav>
+<section id="dashboard" class="page">
+<div class="grid">
+<div class="card"><div class="muted">Registered Students</div><div class="stat" id="studentTotal">0</div></div>
+<div class="card"><div class="muted">Paid This Month</div><div class="stat" id="paidTotal">0</div></div>
+<div class="card"><div class="muted">Not Yet Paid</div><div class="stat" id="unpaidTotal">0</div></div>
+<div class="card"><div class="muted">Collected This Month</div><div class="stat" id="collectedTotal">₦0</div></div>
+</div>
+<div class="card"><h2>Monthly Fee</h2><p>₦2,500 per student, payable once each month.</p><p class="muted">When offline, new records are saved on this device and queued for sync when internet returns. Keep a backup and avoid clearing browser storage.</p></div>
+</section>
+<section id="students" class="page hidden">
+<div class="card"><h2>Register Student</h2><div class="grid">
+<div><label>Student Full Name</label><input id="studentName"></div>
+<div><label>Parent / Guardian Name</label><input id="parentName"></div>
+<div><label>Parent Phone</label><input id="parentPhone" inputmode="tel"></div>
+<div><label>Class / Level</label><select id="classLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Hifz</option><option>Muraja'ah</option></select></div>
+</div><button onclick="addStudent()">Save Student</button><p id="studentMsg" class="muted"></p></div>
+<div class="card"><h2>Student List</h2><input id="studentSearch" placeholder="Search student" oninput="renderStudents()"><div class="tablewrap"><table><thead><tr><th>Student ID</th><th>Name</th><th>Parent</th><th>Phone</th><th>Level</th><th>Sync</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>
+</section>
+<section id="fees" class="page hidden"><div class="card"><h2>Collect Monthly Fee</h2><div class="notice">The fee is fixed at ₦2,500. Only one payment per student per month is allowed.</div>
+<div class="grid"><div><label>Student</label><select id="feeStudent"></select></div><div><label>Month</label><input id="feeMonth" type="month"></div><div><label>Payment Date</label><input id="feeDate" type="date"></div><div><label>Amount (₦)</label><input value="2500" readonly></div><div><label>Payment Method</label><select id="feeMethod"><option>Cash</option><option>Bank Transfer</option><option>POS</option><option>Online Payment</option></select></div></div>
+<button onclick="recordPayment()">Record Payment & Print Receipt</button><p id="feeMsg" class="muted"></p></div></section>
+<section id="records" class="page hidden"><div class="card"><h2>Payment Records</h2><div class="tablewrap"><table><thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Month</th><th>Amount</th><th>Method</th><th>Sync</th><th></th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
+<section id="report" class="page hidden"><div class="card"><h2>Monthly Report</h2><label>Month</label><input id="reportMonth" type="month" onchange="renderReport()"><p id="reportSummary"></p><div class="tablewrap"><table><thead><tr><th>Student</th><th>Status</th><th>Amount</th></tr></thead><tbody id="reportRows"></tbody></table></div><button class="noprint" onclick="window.print()">Print Report</button></div></section>
+</main>
+<script>
+
+// Supabase project connection
+const SUPABASE_URL = 'https://ygnrvvfbkvfcdqmpxyr.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_H1ganxhV9sO-rDAjWbx9NA_i6nzmDec';
+// The Supabase SDK is loaded on demand by getSupabase() when Sign In is pressed.
+let supabase = null;
+function loadSupabaseSDK(){
+  return new Promise((resolve,reject)=>{
+    if(window.supabase && window.supabase.createClient){resolve();return;}
+    const existing=document.getElementById('supabase-sdk');
+    if(existing) existing.remove();
+    const urls=[
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+      'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'
+    ];
+    let index=0;
+    const tryNext=()=>{
+      if(window.supabase && window.supabase.createClient){resolve();return;}
+      if(index>=urls.length){reject(new Error('Supabase library could not load from either CDN. Check your internet connection, then reopen this page.'));return;}
+      const script=document.createElement('script');
+      script.id='supabase-sdk';
+      script.src=urls[index++];
+      let finished=false;
+      const timer=setTimeout(()=>{
+        if(finished)return; finished=true; script.remove(); tryNext();
+      },12000);
+      script.onload=()=>{
+        if(finished)return; finished=true; clearTimeout(timer);
+        if(window.supabase && window.supabase.createClient) resolve();
+        else {script.remove();tryNext();}
+      };
+      script.onerror=()=>{
+        if(finished)return; finished=true; clearTimeout(timer); script.remove(); tryNext();
+      };
+      document.head.appendChild(script);
+    };
+    tryNext();
+  });
+}
+async function getSupabase(){
+  if(!supabase){
+    await loadSupabaseSDK();
+    supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  }
+  return supabase;
+}
+
+const DB_NAME='tahfizul_quran_local_v1';
+let db, students=[], payments=[], session=null;
+const $=id=>document.getElementById(id);
+const money=n=>'₦'+Number(n||0).toLocaleString('en-NG');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const monthNow=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{let d=r.result;d.createObjectStore('students',{keyPath:'id'});d.createObjectStore('payments',{keyPath:'id'});d.createObjectStore('queue',{keyPath:'qid',autoIncrement:true})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function all(store){return new Promise((resolve,reject)=>{let r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function put(store,obj){return new Promise((resolve,reject)=>{let tx=db.transaction(store,'readwrite');tx.objectStore(store).put(obj);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function remove(store,key){return new Promise((resolve,reject)=>{let tx=db.transaction(store,'readwrite');tx.objectStore(store).delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function queue(action,table,row){return put('queue',{action,table,row,created_at:Date.now()})}
+function setConnection(){ $('connection').textContent=navigator.onLine?'Online':'Offline';$('connection').className='status '+(navigator.onLine?'':'offline')}
+window.addEventListener('online',()=>{setConnection();syncNow()});window.addEventListener('offline',setConnection);
+window.signIn=async()=>{
+  let email=$('email').value.trim(), password=$('password').value;
+  $('loginMsg').textContent='Loading secure sign-in service…';
+  $('loginBtn').disabled=true;
+  try {
+    if(!email || !password){$('loginMsg').textContent='Enter your email and password.';return;}
+    const client=await getSupabase();
+    $('loginMsg').textContent='Signing in…';
+    const {data,error}=await client.auth.signInWithPassword({email,password});
+    if(error){$('loginMsg').textContent='Login failed: '+error.message;return;}
+    session=data.session;
+    await enterApp();
+  } catch(err) {
+    $('loginMsg').textContent='Could not connect: '+(err?.message||'Check internet and try again.');
+  } finally {
+    $('loginBtn').disabled=false;
+  }
+};
+window.signOut=async()=>{await (await getSupabase()).auth.signOut();session=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')};
+async function enterApp(){$('login').classList.add('hidden');$('app').classList.remove('hidden');db=await openDB();$('feeMonth').value=monthNow();$('reportMonth').value=monthNow();$('feeDate').value=new Date().toISOString().slice(0,10);await loadData();setConnection();renderAll();if(navigator.onLine)await syncNow()}
+async function loadData(){students=await all('students');payments=await all('payments');if(navigator.onLine){let [sr,pr]=await Promise.all([(await getSupabase()).from('students').select('*'),(await getSupabase()).from('monthly_payments').select('*')]);if(!sr.error){for(let s of sr.data){await put('students',s)}students=await all('students')}if(!pr.error){for(let p of pr.data){await put('payments',p)}payments=await all('payments')}}}
+window.addStudent=async()=>{let name=$('studentName').value.trim();if(!name){$('studentMsg').textContent='Enter the student name.';return}let row={id:crypto.randomUUID(),student_name:name,parent_name:$('parentName').value.trim(),parent_phone:$('parentPhone').value.trim(),class_level:$('classLevel').value,status:'Active',created_at:new Date().toISOString(),_sync:'Pending'};await put('students',row);students=await all('students');await queue('upsert','students',row);$('studentName').value=$('parentName').value=$('parentPhone').value='';$('studentMsg').textContent='Student saved on this device.';renderAll();if(navigator.onLine)syncNow()};
+window.recordPayment=async()=>{let sid=$('feeStudent').value,m=$('feeMonth').value;if(!sid||!m){$('feeMsg').textContent='Choose a student and month.';return}if(payments.some(p=>p.student_id===sid&&String(p.month).slice(0,7)===m)){$('feeMsg').textContent='This student has already paid for this month.';return}let s=students.find(x=>x.id===sid);if(!s){$('feeMsg').textContent='Student not found.';return}let row={id:crypto.randomUUID(),student_id:sid,student:s.student_name,month:m+'-01',amount:2500,payment_method:$('feeMethod').value,receipt_number:'TQ-'+Date.now(),payment_date:$('feeDate').value||new Date().toISOString().slice(0,10),_sync:'Pending'};await put('payments',row);payments=await all('payments');await queue('upsert','monthly_payments',row);$('feeMsg').textContent='Payment saved on this device.';renderAll();receipt(row);if(navigator.onLine)syncNow()};
+window.syncNow=async()=>{if(!navigator.onLine){$('syncMsg').textContent='Offline: records remain saved on this device.';return}let q=await all('queue'),done=0;for(let item of q){let row={...item.row};delete row._sync;if(item.table==='monthly_payments')delete row.student;let {error}=await (await getSupabase()).from(item.table).upsert(row,{onConflict:'id'});if(!error){await remove('queue',item.qid);await put(item.table==='students'?'students':'payments',{...item.row,_sync:'Synced'});done++}else{$('syncMsg').textContent='Sync issue: '+error.message;break}}students=await all('students');payments=await all('payments');$('syncMsg').textContent=done?`Synced ${done} record(s).`:'Everything is up to date.';renderAll()};
+function receipt(p){let s=students.find(x=>x.id===p.student_id);let w=window.open('','_blank','width=500,height=650');if(!w){alert('Allow pop-ups to print the receipt.');return}w.document.write(`<html><body style="font:16px Arial;padding:26px"><h2>MUASSATU SHEIK DAHIRU USMAN BAUCHI FOUNDATION</h2><p>BARKIN LADI, PLATEAU STATE</p><hr><h2>PAYMENT RECEIPT</h2><p>Receipt: ${esc(p.receipt_number)}</p><p>Student: ${esc(s?.student_name||p.student||'')}</p><p>Month: ${esc(p.month)}</p><p>Date: ${esc(p.payment_date)}</p><h3>Amount: ₦2,500</h3><p>Method: ${esc(p.payment_method)}</p><hr><p>Thank you.</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+function renderStudents(){let q=$('studentSearch').value.toLowerCase();$('studentRows').innerHTML=students.filter(s=>(s.student_name+s.id).toLowerCase().includes(q)).map(s=>`<tr><td>${esc(s.id.slice(0,8))}</td><td>${esc(s.student_name)}</td><td>${esc(s.parent_name)}</td><td>${esc(s.parent_phone)}</td><td>${esc(s.class_level)}</td><td>${s._sync==='Synced'?'Synced':'Pending'}</td></tr>`).join('')}
+function renderAll(){let m=monthNow(),paid=payments.filter(p=>String(p.month).slice(0,7)===m);$('studentTotal').textContent=students.length;$('paidTotal').textContent=new Set(paid.map(p=>p.student_id)).size;$('unpaidTotal').textContent=Math.max(0,students.length-new Set(paid.map(p=>p.student_id)).size);$('collectedTotal').textContent=money(paid.reduce((a,p)=>a+Number(p.amount),0));$('feeStudent').innerHTML=students.map(s=>`<option value="${s.id}">${esc(s.student_name)}</option>`).join('');renderStudents();$('paymentRows').innerHTML=[...payments].reverse().map(p=>`<tr><td>${esc(p.receipt_number)}</td><td>${esc(p.payment_date)}</td><td>${esc(p.student||students.find(s=>s.id===p.student_id)?.student_name||'')}</td><td>${esc(p.month)}</td><td>${money(p.amount)}</td><td>${esc(p.payment_method)}</td><td>${p._sync==='Synced'?'Synced':'Pending'}</td><td><button onclick="window.reprint('${p.id}')">Receipt</button></td></tr>`).join('');renderReport()}
+window.reprint=id=>{let p=payments.find(x=>x.id===id);if(p)receipt(p)};
+function renderReport(){let m=$('reportMonth').value;if(!m)return;let ps=payments.filter(p=>String(p.month).slice(0,7)===m),ids=new Set(ps.map(p=>p.student_id));$('reportSummary').textContent=`Paid: ${ids.size} · Not paid: ${Math.max(0,students.length-ids.size)} · Collected: ${money(ps.reduce((a,p)=>a+Number(p.amount),0))}`;$('reportRows').innerHTML=students.map(s=>{let ok=ids.has(s.id);return `<tr><td>${esc(s.student_name)}</td><td>${ok?'Paid':'Not Paid'}</td><td>${ok?'₦2,500':'₦0'}</td></tr>`}).join('')}
+window.tab=(id,b)=>{document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderAll()};
+$('studentSearch').addEventListener('input',renderStudents);
+</script></body></html>
