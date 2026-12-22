@@ -72,9 +72,9 @@ function loadSupabaseSDK(){
     const existing=document.getElementById('supabase-sdk');
     if(existing) existing.remove();
     const urls=[
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
-      'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'
-    ];
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2'
+];
     let index=0;
     const tryNext=()=>{
       if(window.supabase && window.supabase.createClient){resolve();return;}
