@@ -1,13 +1,21 @@
 {
-  "name": "Tahfiz Management System",
-  "short_name": "Tahfiz",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#146c43",
-  "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
-  ]
+ "name": "IMAM KHADIR ACADEMY",
+ "short_name": "Imam Khadir",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#146c43",
+ "icons": [
+  {
+   "src": "imam-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "imam-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
 }
